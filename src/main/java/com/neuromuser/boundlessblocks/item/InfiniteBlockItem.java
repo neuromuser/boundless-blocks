@@ -6,13 +6,12 @@ import com.neuromuser.boundlessblocks.config.ConfigManager;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
@@ -39,26 +38,32 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public ItemStack getPolymerItemStack(ItemStack stack, TooltipContext context, @Nullable ServerPlayerEntity player) {
+    public ItemStack getPolymerItemStack(ItemStack stack, TooltipType tooltipType, RegistryWrapper.WrapperLookup lookup, @Nullable ServerPlayerEntity player) {
         ensureBlockNbt(stack);
         Block block = getBlock(stack);
-        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, context, player);
+        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, tooltipType, lookup, player);
 
         ItemStack clientStack = new ItemStack(block.asItem(), 1);
-        clientStack.addEnchantment(net.minecraft.enchantment.Enchantments.UNBREAKING, 1);
-        clientStack.addHideFlag(ItemStack.TooltipSection.ENCHANTMENTS);
-        clientStack.setCustomName(Text.translatable("item.boundlessblocks.infinite_format", block.getName()));
 
-        NbtCompound display = clientStack.getOrCreateSubNbt("display");
-        NbtList lore = new NbtList();
-        lore.add(NbtString.of(Text.Serializer.toJson(Text.translatable("tooltip.boundlessblocks.infinite_item.line1"))));
-        lore.add(NbtString.of(Text.Serializer.toJson(Text.literal("§7" + Registries.BLOCK.getId(block)))));
-        display.put("Lore", lore);
+        clientStack.set(net.minecraft.component.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+
+        clientStack.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+                Text.translatable("item.boundlessblocks.infinite_format", block.getName()));
+
+        java.util.List<Text> loreList = new java.util.ArrayList<>();
+        loreList.add(Text.translatable("tooltip.boundlessblocks.infinite_item.line1"));
+        loreList.add(Text.literal("§7" + Registries.BLOCK.getId(block)));
+        clientStack.set(net.minecraft.component.DataComponentTypes.LORE,
+                new net.minecraft.component.type.LoreComponent(loreList));
 
         String blockId = Registries.BLOCK.getId(block).toString();
-        clientStack.getOrCreateNbt().putString(BLOCK_KEY, blockId);
-        NbtCompound publicData = clientStack.getOrCreateSubNbt("PublicBukkitValues");
+        NbtCompound customData = new NbtCompound();
+        customData.putString(BLOCK_KEY, blockId);
+        NbtCompound publicData = new NbtCompound();
         publicData.putString("boundlessblocks:block_id", blockId);
+        customData.put("PublicBukkitValues", publicData);
+        clientStack.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.of(customData));
 
         return clientStack;
     }
@@ -160,8 +165,8 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public void onCraft(ItemStack stack, World world, PlayerEntity player) {
-        super.onCraft(stack, world, player);
+    public void onCraftByPlayer(ItemStack stack, World world, PlayerEntity player) {
+        super.onCraftByPlayer(stack, world, player);
         ensureBlockNbt(stack);
         ensureVirtualStack(stack);
     }
@@ -175,14 +180,18 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     private void ensureBlockNbt(ItemStack stack) {
         if (stack.isEmpty() || !(stack.getItem() instanceof InfiniteBlockItem)) return;
 
-        NbtCompound nbt = stack.getOrCreateNbt();
+        NbtCompound nbt = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();
 
         if (nbt.contains(BLOCK_KEY)) {
             String blockId = nbt.getString(BLOCK_KEY);
             if (blockId != null && !blockId.isEmpty()) {
-                NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+                NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
                 if (!publicData.contains("boundlessblocks:block_id")) {
                     publicData.putString("boundlessblocks:block_id", blockId);
+                    nbt.put("PublicBukkitValues", publicData);
+                    stack.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                            net.minecraft.component.type.NbtComponent.of(nbt));
                 }
                 return;
             }
@@ -192,8 +201,14 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         if (block != null) {
             String blockId = Registries.BLOCK.getId(block).toString();
             nbt.putString(BLOCK_KEY, blockId);
-            NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+            NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
+            if (publicData.isEmpty()) {
+                publicData = new NbtCompound();
+            }
             publicData.putString("boundlessblocks:block_id", blockId);
+            nbt.put("PublicBukkitValues", publicData);
+            stack.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                    net.minecraft.component.type.NbtComponent.of(nbt));
         }
     }
 
@@ -243,11 +258,6 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public boolean hasRecipeRemainder() {
-        return true;
-    }
-
-    @Override
     public ItemStack getRecipeRemainder(ItemStack stack) {
         ItemStack remainder = stack.copy();
         ensureBlockNbt(remainder);
@@ -271,19 +281,24 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         ItemStack stack = new ItemStack(BoundlessBlocks.INFINITE_BLOCK_ITEM, VIRTUAL_STACK_SIZE);
         String blockId = Registries.BLOCK.getId(block).toString();
 
-        NbtCompound nbt = stack.getOrCreateNbt();
+        NbtCompound nbt = new NbtCompound();
         nbt.putString(BLOCK_KEY, blockId);
 
-        NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+        NbtCompound publicData = new NbtCompound();
         publicData.putString("boundlessblocks:block_id", blockId);
+        nbt.put("PublicBukkitValues", publicData);
+
+        stack.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.of(nbt));
 
         return stack;
     }
 
     public static Block getBlock(ItemStack stack) {
         if (!(stack.getItem() instanceof InfiniteBlockItem)) return null;
-        NbtCompound nbt = stack.getNbt();
-        if (nbt == null) return null;
+
+        NbtCompound nbt = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();
 
         String blockId = null;
 

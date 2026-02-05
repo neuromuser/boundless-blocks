@@ -29,7 +29,6 @@ public class MinecraftClientMixin {
         Block targetBlock = client.world.getBlockState(blockHit.getBlockPos()).getBlock();
         PlayerInventory inventory = client.player.getInventory();
 
-        // Search entire inventory
         for (int i = 0; i < inventory.size(); i++) {
             ItemStack stack = inventory.getStack(i);
 
@@ -38,14 +37,12 @@ public class MinecraftClientMixin {
             Block storedBlock = InfiniteBlockItem.getBlock(stack);
 
             if (storedBlock != null && storedBlock == targetBlock) {
-                // If in hotbar, switch to it
                 if (i < 9) {
                     inventory.selectedSlot = i;
                     ci.cancel();
                     return;
                 }
 
-                // If in main inventory, swap with current hotbar slot
                 ItemStack currentStack = inventory.getStack(inventory.selectedSlot);
                 inventory.setStack(inventory.selectedSlot, stack.copy());
                 inventory.setStack(i, currentStack);

@@ -52,7 +52,6 @@ public class InfiniteItem extends BlockItem {
         for (Block block : Registries.BLOCK) {
             Identifier id = Registries.BLOCK.getId(block);
 
-            // Skip our own mod's items
             if (id.getNamespace().equals(BoundlessBlocks.MOD_ID)) {
                 continue;
             }
@@ -69,7 +68,9 @@ public class InfiniteItem extends BlockItem {
                 continue;
             }
 
-            if (registerInfiniteBlock(block)) {registeredCount++;}
+            if (registerInfiniteBlock(block)) {
+                registeredCount++;
+            }
         }
 
         int newCount = INFINITE_ITEMS.size() - beforeCount;
@@ -105,15 +106,14 @@ public class InfiniteItem extends BlockItem {
     }
 
     @Override
-    public boolean hasRecipeRemainder() { return true; }
-
-    @Override
     public ItemStack getRecipeRemainder(ItemStack stack) {
         return new ItemStack(this, 1);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) { return true; }
+    public boolean hasGlint(ItemStack stack) {
+        return true;
+    }
 
     @Override
     public Text getName(ItemStack stack) {
@@ -134,7 +134,7 @@ public class InfiniteItem extends BlockItem {
             String path = "infinite_" + id.getNamespace() + "_" + id.getPath();
             path = path.replace(':', '_').replace('/', '_');
 
-            Identifier itemId = new Identifier(BoundlessBlocks.MOD_ID, path);
+            Identifier itemId = Identifier.of(BoundlessBlocks.MOD_ID, path);
 
             if (Registries.ITEM.containsId(itemId)) {
                 Item existing = Registries.ITEM.get(itemId);
