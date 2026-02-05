@@ -1,0 +1,21 @@
+{
+  "category.boundlessblocks.general": "General Settings",
+  "item.boundlessblocks.infinite_format": "∞ %s ∞",
+  "option.boundlessblocks.allow_unpacking": "Allow Unpacking",
+  "option.boundlessblocks.blacklist": "Blacklisted Keywords",
+  "option.boundlessblocks.keywords": "Allowed Keywords",
+  "option.boundlessblocks.remove_picked": "Remove Picked Blocks",
+  "option.boundlessblocks.show_canbeinfinite_tooltips": "Show 'Can be infinite' tooltips",
+  "option.boundlessblocks.stack_size": "Items Per Stack",
+  "option.boundlessblocks.stacks": "Craft Stacks Count",
+  "title.boundlessblocks.config": "Boundless Blocks Configuration",
+  "tooltip.boundlessblocks.allow_unpacking": "Allow converting infinite blocks back to regular blocks",
+  "tooltip.boundlessblocks.blacklist": "Blocks containing these words CANNOT be crafted (takes priority)",
+  "tooltip.boundlessblocks.can_be_infinite": "§aCan be crafted into an infinite block",
+  "tooltip.boundlessblocks.infinite_item.line1": "§bNever runs out",
+  "tooltip.boundlessblocks.keywords": "Blocks containing these words can be crafted",
+  "tooltip.boundlessblocks.remove_picked": "Auto-remove picked blocks if you have infinite version",
+  "tooltip.boundlessblocks.show_canbeinfinite_tooltips": "Show 'Can be crafted into an infinite block' tooltips for allowed block types",
+  "tooltip.boundlessblocks.stack_size": "Items per stack required (1-64)",
+  "tooltip.boundlessblocks.stacks": "How many stacks needed to craft (1-9)"
+}

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.neuromuser.boundlessblocks.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "MinecraftClientMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

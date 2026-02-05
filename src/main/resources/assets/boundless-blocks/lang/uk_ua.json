@@ -1,0 +1,21 @@
+{
+  "category.boundlessblocks.general": "Загальні налаштування",
+  "item.boundlessblocks.infinite_format": "∞ %s ∞",
+  "option.boundlessblocks.allow_unpacking": "Дозволити розпакування",
+  "option.boundlessblocks.blacklist": "Заблоковані ключові слова",
+  "option.boundlessblocks.keywords": "Дозволені ключові слова",
+  "option.boundlessblocks.remove_picked": "Видаляти зібрані блоки",
+  "option.boundlessblocks.show_canbeinfinite_tooltips": "Показувати 'Можна зробити безкінечним' підказки",
+  "option.boundlessblocks.stacks": "Кількість стаків для крафту",
+  "title.boundlessblocks.config": "Налаштування Boundless Blocks",
+  "tooltip.boundlessblocks.allow_unpacking": "Дозволити перетворення безкінечних блоків назад у звичайні",
+  "tooltip.boundlessblocks.blacklist": "Блоки з цими словами ЗАБОРОНЕНІ (пріоритет)",
+  "tooltip.boundlessblocks.can_be_infinite": "§aМожна зробити безкінечним!",
+  "tooltip.boundlessblocks.infinite_item.line1": "§bБезкінечний",
+  "tooltip.boundlessblocks.keywords": "Блоки з цими словами можна крафтити",
+  "tooltip.boundlessblocks.remove_picked": "Автоматично видаляти зібрані блоки, якщо є безкінечна версія",
+  "tooltip.boundlessblocks.show_canbeinfinite_tooltips": "Показувати 'Можна зробити безкінечним' підказки для дозволених типів блоків",
+  "tooltip.boundlessblocks.stack_size": "Предметів у стаку (1-64)",
+  "tooltip.boundlessblocks.stacks": "Скільки стаків потрібно для крафту (1-9)",
+  "option.boundlessblocks.stack_size": "Предметів у стаку необхідно"
+}
