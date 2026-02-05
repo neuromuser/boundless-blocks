@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityMixin {
     @Shadow public abstract ItemStack getStack();
+    @Shadow public abstract void setStack(ItemStack stack);
 
     @Inject(method = "onPlayerCollision", at = @At("HEAD"), cancellable = true)
     private void onPickup(PlayerEntity player, CallbackInfo ci) {
@@ -26,21 +27,26 @@ public abstract class ItemEntityMixin {
         ItemEntity itemEntity = (ItemEntity)(Object)this;
         ItemStack stack = getStack();
 
-        if (!(stack.getItem() instanceof BlockItem blockItem)) return;
+        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) return;
 
         Block pickedBlock = blockItem.getBlock();
+        if (pickedBlock == null) return;
+
         Identifier pickedId = Registries.BLOCK.getId(pickedBlock);
+        if (pickedId == null) return;
 
         for (ItemStack invStack : player.getInventory().main) {
-            if (invStack.isEmpty()) continue;
-            if (invStack.getItem() instanceof InfiniteBlockItem) {
-                Block storedBlock = InfiniteBlockItem.getBlock(invStack);
-                if (storedBlock != null && Registries.BLOCK.getId(storedBlock).equals(pickedId)) {
-                    itemEntity.setStack(ItemStack.EMPTY);
-                    itemEntity.discard();
-                    ci.cancel();
-                    return;
-                }
+            if (invStack.isEmpty() || !(invStack.getItem() instanceof InfiniteBlockItem)) continue;
+
+            Block storedBlock = InfiniteBlockItem.getBlock(invStack);
+            if (storedBlock == null) continue;
+
+            Identifier storedId = Registries.BLOCK.getId(storedBlock);
+            if (storedId != null && storedId.equals(pickedId)) {
+                setStack(ItemStack.EMPTY);
+                itemEntity.discard();
+                ci.cancel();
+                return;
             }
         }
     }
