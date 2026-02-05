@@ -26,9 +26,10 @@ import org.jetbrains.annotations.Nullable;
 
 public class InfiniteBlockItem extends Item implements PolymerItem {
     private static final String BLOCK_KEY = "block";
+    private static final int VIRTUAL_STACK_SIZE = 64;
 
     public InfiniteBlockItem(Settings settings) {
-        super(settings);
+        super(settings.maxCount(64));
     }
 
     @Override
@@ -42,7 +43,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         Block block = getBlock(stack);
         if (block == null) return PolymerItem.super.getPolymerItemStack(stack, context, player);
 
-        ItemStack clientStack = new ItemStack(block.asItem());
+        ItemStack clientStack = new ItemStack(block.asItem(), 1);
         clientStack.addEnchantment(net.minecraft.enchantment.Enchantments.UNBREAKING, 1);
         clientStack.addHideFlag(ItemStack.TooltipSection.ENCHANTMENTS);
         clientStack.setCustomName(Text.translatable("item.boundlessblocks.infinite_format", block.getName()));
@@ -57,49 +58,83 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
+    public int getItemBarStep(ItemStack stack) {
+        return 0;
+    }
+
+    @Override
+    public boolean isItemBarVisible(ItemStack stack) {
+        return false;
+    }
+
+    @Override
     public ActionResult useOnBlock(ItemUsageContext context) {
-        World world = context.getWorld();
-        BlockPos pos = context.getBlockPos();
-        PlayerEntity player = context.getPlayer();
-        ItemStack stack = context.getStack();
-
-        if (player == null) return ActionResult.FAIL;
-
-        Block block = getBlock(stack);
+        Block block = getBlock(context.getStack());
         if (block == null) return ActionResult.FAIL;
 
-        BlockState targetState = world.getBlockState(pos);
-        Direction side = context.getSide();
-        BlockPos placePos;
+        Item baseItem = block.asItem();
+        if (!(baseItem instanceof BlockItem blockItem)) return ActionResult.FAIL;
 
-        if (targetState.canReplace(new ItemPlacementContext(context))) {
-            placePos = pos;
-        } else {
-            placePos = pos.offset(side);
-        }
+        ItemPlacementContext placementContext = new ItemPlacementContext(context);
 
-        if (!world.getBlockState(placePos).canReplace(new ItemPlacementContext(context))) {
+        if (!placementContext.canPlace()) {
             return ActionResult.FAIL;
         }
 
-        if (!world.canPlayerModifyAt(player, placePos)) {
+        BlockState blockState = block.getPlacementState(placementContext);
+        if (blockState == null) {
             return ActionResult.FAIL;
         }
 
-        BlockState placeState = block.getPlacementState(new ItemPlacementContext(context));
-        if (placeState == null) {
-            placeState = block.getDefaultState();
-        }
-
-        if (!world.setBlockState(placePos, placeState, 3)) {
+        if (!blockState.canPlaceAt(context.getWorld(), placementContext.getBlockPos())) {
             return ActionResult.FAIL;
         }
 
-        BlockSoundGroup soundGroup = placeState.getSoundGroup();
-        world.playSound(player, placePos, soundGroup.getPlaceSound(), SoundCategory.BLOCKS,
-                (soundGroup.getVolume() + 1.0F) / 2.0F, soundGroup.getPitch() * 0.8F);
+        if (!context.getWorld().canPlayerModifyAt(context.getPlayer(), placementContext.getBlockPos())) {
+            return ActionResult.FAIL;
+        }
+
+        if (!context.getWorld().setBlockState(placementContext.getBlockPos(), blockState, 11)) {
+            return ActionResult.FAIL;
+        }
+
+        BlockPos blockPos = placementContext.getBlockPos();
+        World world = context.getWorld();
+        PlayerEntity player = context.getPlayer();
+        ItemStack stack = context.getStack();
+        BlockState placedState = world.getBlockState(blockPos);
+
+        if (placedState.isOf(block)) {
+            placedState.getBlock().onPlaced(world, blockPos, placedState, player, stack);
+        }
+
+        BlockSoundGroup soundGroup = placedState.getSoundGroup();
+        world.playSound(
+                player,
+                blockPos,
+                soundGroup.getPlaceSound(),
+                SoundCategory.BLOCKS,
+                (soundGroup.getVolume() + 1.0F) / 2.0F,
+                soundGroup.getPitch() * 0.8F
+        );
+
+        if (!world.isClient) {
+            ensureVirtualStack(stack);
+        }
 
         return ActionResult.success(world.isClient);
+    }
+
+    @Override
+    public void onCraft(ItemStack stack, World world, PlayerEntity player) {
+        super.onCraft(stack, world, player);
+        ensureVirtualStack(stack);
+    }
+
+    private void ensureVirtualStack(ItemStack stack) {
+        if (stack.getCount() < VIRTUAL_STACK_SIZE) {
+            stack.setCount(VIRTUAL_STACK_SIZE);
+        }
     }
 
     @Override
@@ -143,7 +178,9 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
     @Override
     public ItemStack getRecipeRemainder(ItemStack stack) {
-        return stack.copy();
+        ItemStack remainder = stack.copy();
+        ensureVirtualStack(remainder);
+        return remainder;
     }
 
     @Override
@@ -158,7 +195,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     public static ItemStack create(Block block) {
-        ItemStack stack = new ItemStack(BoundlessBlocks.INFINITE_BLOCK_ITEM);
+        ItemStack stack = new ItemStack(BoundlessBlocks.INFINITE_BLOCK_ITEM, VIRTUAL_STACK_SIZE);
         stack.getOrCreateNbt().putString(BLOCK_KEY, Registries.BLOCK.getId(block).toString());
         return stack;
     }

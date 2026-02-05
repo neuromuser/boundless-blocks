@@ -17,21 +17,22 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import com.neuromuser.boundlessblocks.config.ConfigNetworking;
 import com.neuromuser.boundlessblocks.config.ConfigManager;
-public class BoundlessBlocks implements ModInitializer {
-        public static final String MOD_ID = "boundless-blocks";
-        public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static final InfiniteBlockItem INFINITE_BLOCK_ITEM = new InfiniteBlockItem(new Item.Settings().maxCount(1));
+public class BoundlessBlocks implements ModInitializer {
+	public static final String MOD_ID = "boundless-blocks";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	public static final InfiniteBlockItem INFINITE_BLOCK_ITEM = new InfiniteBlockItem(new Item.Settings());
 	public static final RecipeSerializer<InfiniteCraftingRecipe> INFINITE_CRAFTING_SERIALIZER = new SpecialRecipeSerializer<>(InfiniteCraftingRecipe::new);
 	public static final RecipeSerializer<InfiniteUnpackingRecipe> INFINITE_UNPACKING_SERIALIZER = new SpecialRecipeSerializer<>(InfiniteUnpackingRecipe::new);
 
-        @Override
-        public void onInitialize() {
+	@Override
+	public void onInitialize() {
 		ConfigManager.load(FabricLoader.getInstance().getConfigDir().resolve("boundless-blocks.json"));
 
-			Registry.register(Registries.ITEM, new Identifier(MOD_ID, "infinite_block"), INFINITE_BLOCK_ITEM);
-			Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_crafting"), INFINITE_CRAFTING_SERIALIZER);
-			Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_unpacking"), INFINITE_UNPACKING_SERIALIZER);
+		Registry.register(Registries.ITEM, new Identifier(MOD_ID, "infinite_block"), INFINITE_BLOCK_ITEM);
+		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_crafting"), INFINITE_CRAFTING_SERIALIZER);
+		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_unpacking"), INFINITE_UNPACKING_SERIALIZER);
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			if (server.isDedicated()) {
@@ -41,7 +42,5 @@ public class BoundlessBlocks implements ModInitializer {
 				ConfigManager.setIntegratedServer(true);
 			}
 		});
-
-
-        }
+	}
 }

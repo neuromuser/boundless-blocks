@@ -7,6 +7,7 @@ import com.terraformersmc.modmenu.api.ModMenuApi;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
@@ -21,7 +22,11 @@ public class ModMenuIntegration implements ModMenuApi {
 
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
-                .setTitle(Text.translatable("title.boundlessblocks.config"));
+                .setTitle(Text.translatable("title.boundlessblocks.config"))
+                .setSavingRunnable(() -> {
+                    ConfigManager.save(FabricLoader.getInstance().getConfigDir().resolve("boundless-blocks.json"));
+                });
+
 
         ConfigCategory general = builder.getOrCreateCategory(Text.translatable("category.boundlessblocks.general"));
         ConfigEntryBuilder entry = builder.entryBuilder();
@@ -65,6 +70,7 @@ public class ModMenuIntegration implements ModMenuApi {
                         config.blacklistedKeywords)
                 .setSaveConsumer(v -> config.blacklistedKeywords = v)
                 .build());
+
         return builder.build();
     }
 }
