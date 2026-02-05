@@ -20,7 +20,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,12 +33,14 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
     @Override
     public Item getPolymerItem(ItemStack stack, @Nullable ServerPlayerEntity player) {
+        ensureBlockNbt(stack);
         Block block = getBlock(stack);
         return block != null ? block.asItem() : Items.BARRIER;
     }
 
     @Override
     public ItemStack getPolymerItemStack(ItemStack stack, TooltipContext context, @Nullable ServerPlayerEntity player) {
+        ensureBlockNbt(stack);
         Block block = getBlock(stack);
         if (block == null) return PolymerItem.super.getPolymerItemStack(stack, context, player);
 
@@ -53,6 +54,11 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         lore.add(NbtString.of(Text.Serializer.toJson(Text.translatable("tooltip.boundlessblocks.infinite_item.line1"))));
         lore.add(NbtString.of(Text.Serializer.toJson(Text.literal("§7" + Registries.BLOCK.getId(block)))));
         display.put("Lore", lore);
+
+        String blockId = Registries.BLOCK.getId(block).toString();
+        clientStack.getOrCreateNbt().putString(BLOCK_KEY, blockId);
+        NbtCompound publicData = clientStack.getOrCreateSubNbt("PublicBukkitValues");
+        publicData.putString("boundlessblocks:block_id", blockId);
 
         return clientStack;
     }
@@ -69,7 +75,10 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
     @Override
     public ActionResult useOnBlock(ItemUsageContext context) {
-        Block block = getBlock(context.getStack());
+        ItemStack stack = context.getStack();
+        ensureBlockNbt(stack);
+
+        Block block = getBlock(stack);
         if (block == null) return ActionResult.FAIL;
 
         Item baseItem = block.asItem();
@@ -86,22 +95,47 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
             return ActionResult.FAIL;
         }
 
-        if (!blockState.canPlaceAt(context.getWorld(), placementContext.getBlockPos())) {
-            return ActionResult.FAIL;
-        }
-
-        if (!context.getWorld().canPlayerModifyAt(context.getPlayer(), placementContext.getBlockPos())) {
-            return ActionResult.FAIL;
-        }
-
-        if (!context.getWorld().setBlockState(placementContext.getBlockPos(), blockState, 11)) {
-            return ActionResult.FAIL;
-        }
-
         BlockPos blockPos = placementContext.getBlockPos();
         World world = context.getWorld();
         PlayerEntity player = context.getPlayer();
-        ItemStack stack = context.getStack();
+
+        if (!blockState.canPlaceAt(world, blockPos)) {
+            return ActionResult.FAIL;
+        }
+
+        if (player != null && !world.canPlayerModifyAt(player, blockPos)) {
+            return ActionResult.FAIL;
+        }
+
+        if (!world.canSetBlock(blockPos)) {
+            return ActionResult.FAIL;
+        }
+
+        if (!world.isClient && !world.getWorldBorder().contains(blockPos)) {
+            return ActionResult.FAIL;
+        }
+
+        if (!world.getBlockState(blockPos).canReplace(placementContext)) {
+            return ActionResult.FAIL;
+        }
+
+        net.minecraft.util.shape.VoxelShape collisionShape = blockState.getCollisionShape(world, blockPos);
+        net.minecraft.util.math.Box checkBox;
+
+        if (!collisionShape.isEmpty()) {
+            checkBox = collisionShape.getBoundingBox().offset(blockPos);
+        } else {
+            checkBox = new net.minecraft.util.math.Box(blockPos);
+        }
+
+        if (!world.getOtherEntities(null, checkBox).isEmpty()) {
+            return ActionResult.FAIL;
+        }
+
+        if (!world.setBlockState(blockPos, blockState, 11)) {
+            return ActionResult.FAIL;
+        }
+
         BlockState placedState = world.getBlockState(blockPos);
 
         if (placedState.isOf(block)) {
@@ -128,6 +162,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     @Override
     public void onCraft(ItemStack stack, World world, PlayerEntity player) {
         super.onCraft(stack, world, player);
+        ensureBlockNbt(stack);
         ensureVirtualStack(stack);
     }
 
@@ -137,10 +172,46 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         }
     }
 
+    private void ensureBlockNbt(ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof InfiniteBlockItem)) return;
+
+        NbtCompound nbt = stack.getOrCreateNbt();
+
+        if (nbt.contains(BLOCK_KEY)) {
+            String blockId = nbt.getString(BLOCK_KEY);
+            if (blockId != null && !blockId.isEmpty()) {
+                NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+                if (!publicData.contains("boundlessblocks:block_id")) {
+                    publicData.putString("boundlessblocks:block_id", blockId);
+                }
+                return;
+            }
+        }
+
+        Block block = getBlock(stack);
+        if (block != null) {
+            String blockId = Registries.BLOCK.getId(block).toString();
+            nbt.putString(BLOCK_KEY, blockId);
+            NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+            publicData.putString("boundlessblocks:block_id", blockId);
+        }
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, World world, net.minecraft.entity.Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, world, entity, slot, selected);
+        if (!world.isClient && entity instanceof PlayerEntity) {
+            ensureBlockNbt(stack);
+            ensureVirtualStack(stack);
+        }
+    }
+
     @Override
     public net.minecraft.util.TypedActionResult<ItemStack> use(World world, PlayerEntity player, net.minecraft.util.Hand hand) {
         Config config = ConfigManager.get();
         ItemStack stack = player.getStackInHand(hand);
+        ensureBlockNbt(stack);
+
         if (!config.allowUnpacking || !player.isSneaking() || world.isClient) {
             return net.minecraft.util.TypedActionResult.pass(stack);
         }
@@ -179,6 +250,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     @Override
     public ItemStack getRecipeRemainder(ItemStack stack) {
         ItemStack remainder = stack.copy();
+        ensureBlockNbt(remainder);
         ensureVirtualStack(remainder);
         return remainder;
     }
@@ -190,13 +262,21 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
     @Override
     public Text getName(ItemStack stack) {
+        ensureBlockNbt(stack);
         Block block = getBlock(stack);
         return block != null ? Text.translatable("item.boundlessblocks.infinite_format", block.getName()) : super.getName(stack);
     }
 
     public static ItemStack create(Block block) {
         ItemStack stack = new ItemStack(BoundlessBlocks.INFINITE_BLOCK_ITEM, VIRTUAL_STACK_SIZE);
-        stack.getOrCreateNbt().putString(BLOCK_KEY, Registries.BLOCK.getId(block).toString());
+        String blockId = Registries.BLOCK.getId(block).toString();
+
+        NbtCompound nbt = stack.getOrCreateNbt();
+        nbt.putString(BLOCK_KEY, blockId);
+
+        NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
+        publicData.putString("boundlessblocks:block_id", blockId);
+
         return stack;
     }
 
@@ -209,29 +289,46 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
         if (nbt.contains(BLOCK_KEY)) {
             blockId = nbt.getString(BLOCK_KEY);
-        } else if (nbt.contains("StoredBlockId")) {
-            blockId = nbt.getString("StoredBlockId");
-            nbt.putString(BLOCK_KEY, blockId);
-        } else if (nbt.contains("PublicBukkitValues")) {
-            NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
-            if (publicData.contains("boundlessblocks:block_id")) {
-                blockId = publicData.getString("boundlessblocks:block_id");
-                nbt.putString(BLOCK_KEY, blockId);
-            }
-        } else if (nbt.contains("display")) {
-            NbtCompound display = nbt.getCompound("display");
-            if (display.contains("StoredBlock")) {
-                blockId = display.getString("StoredBlock");
-                nbt.putString(BLOCK_KEY, blockId);
-            }
-        } else if (nbt.contains("BlockReference")) {
-            blockId = nbt.getString("BlockReference");
-            nbt.putString(BLOCK_KEY, blockId);
         }
 
-        if (blockId == null) return null;
+        if (blockId == null || blockId.isEmpty()) {
+            if (nbt.contains("StoredBlockId")) {
+                blockId = nbt.getString("StoredBlockId");
+                if (blockId != null && !blockId.isEmpty()) {
+                    nbt.putString(BLOCK_KEY, blockId);
+                }
+            } else if (nbt.contains("PublicBukkitValues")) {
+                NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
+                if (publicData.contains("boundlessblocks:block_id")) {
+                    blockId = publicData.getString("boundlessblocks:block_id");
+                    if (blockId != null && !blockId.isEmpty()) {
+                        nbt.putString(BLOCK_KEY, blockId);
+                    }
+                }
+            } else if (nbt.contains("display")) {
+                NbtCompound display = nbt.getCompound("display");
+                if (display.contains("StoredBlock")) {
+                    blockId = display.getString("StoredBlock");
+                    if (blockId != null && !blockId.isEmpty()) {
+                        nbt.putString(BLOCK_KEY, blockId);
+                    }
+                }
+            } else if (nbt.contains("BlockReference")) {
+                blockId = nbt.getString("BlockReference");
+                if (blockId != null && !blockId.isEmpty()) {
+                    nbt.putString(BLOCK_KEY, blockId);
+                }
+            }
+        }
+
+        if (blockId == null || blockId.isEmpty()) return null;
 
         Identifier id = Identifier.tryParse(blockId);
-        return id != null ? Registries.BLOCK.get(id) : null;
+        if (id == null) return null;
+
+        Block block = Registries.BLOCK.get(id);
+        if (block == net.minecraft.block.Blocks.AIR) return null;
+
+        return block;
     }
 }
