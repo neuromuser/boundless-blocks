@@ -4,25 +4,23 @@ import com.neuromuser.boundlessblocks.BoundlessBlocks;
 import com.neuromuser.boundlessblocks.config.Config;
 import com.neuromuser.boundlessblocks.config.ConfigManager;
 import com.neuromuser.boundlessblocks.item.InfiniteBlockItem;
-import net.minecraft.inventory.RecipeInputInventory;
+import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.SpecialCraftingRecipe;
-import net.minecraft.recipe.book.CraftingRecipeCategory;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.world.World;
 
 public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
 
-    public InfiniteCraftingRecipe(Identifier id, CraftingRecipeCategory category) {
-        super(id, category);
+    public InfiniteCraftingRecipe(Identifier id) {
+        super(id);
     }
 
     @Override
-    public boolean matches(RecipeInputInventory inv, World world) {
+    public boolean matches(CraftingInventory inv, World world) {
         Config config = ConfigManager.get();
         ItemStack first = ItemStack.EMPTY;
         int validStacks = 0;
@@ -32,15 +30,14 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
             if (stack.isEmpty()) continue;
 
             if (!(stack.getItem() instanceof BlockItem)) return false;
-
             if (stack.getCount() < 64) return false;
 
-            Identifier blockId = Registries.BLOCK.getId(((BlockItem) stack.getItem()).getBlock());
+            Identifier blockId = Registry.BLOCK.getId(((BlockItem) stack.getItem()).getBlock());
             if (!ConfigManager.isBlockAllowed(blockId)) return false;
 
             if (first.isEmpty()) {
                 first = stack;
-            } else if (!ItemStack.areItemsEqual(stack, first)) {
+            } else if (!ItemStack.canCombine(stack, first)) { 
                 return false;
             }
 
@@ -51,7 +48,7 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
     }
 
     @Override
-    public ItemStack craft(RecipeInputInventory inv, DynamicRegistryManager registryManager) {
+    public ItemStack craft(CraftingInventory inv) {
         for (int i = 0; i < inv.size(); i++) {
             ItemStack stack = inv.getStack(i);
             if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {

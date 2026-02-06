@@ -6,14 +6,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.render.model.json.ModelTransformation; 
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 
 public class InfiniteBlockItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
 
     @Override
-    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
+    public void render(ItemStack stack, ModelTransformation.Mode mode, MatrixStack matrices,
                        VertexConsumerProvider vertexConsumers, int light, int overlay) {
 
         Block block = InfiniteBlockItem.getBlock(stack);
@@ -23,6 +23,7 @@ public class InfiniteBlockItemRenderer implements BuiltinItemRendererRegistry.Dy
         ItemRenderer itemRenderer = client.getItemRenderer();
 
         ItemStack baseStack = new ItemStack(block.asItem());
+
         BakedModel baseModel = itemRenderer.getModel(baseStack, null, null, 0);
 
         itemRenderer.renderItem(baseStack, mode, false, matrices, vertexConsumers, light, overlay, baseModel);

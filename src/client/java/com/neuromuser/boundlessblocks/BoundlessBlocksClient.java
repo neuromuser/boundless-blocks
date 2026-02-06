@@ -6,11 +6,10 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import com.neuromuser.boundlessblocks.config.ConfigManager;
 import net.minecraft.item.BlockItem;
-import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 
-import java.util.List;
 
 public class BoundlessBlocksClient implements ClientModInitializer {
         @Override
@@ -23,7 +22,7 @@ public class BoundlessBlocksClient implements ClientModInitializer {
             }
 
             if (!stack.hasCustomName() || !stack.getName().getString().contains("∞")) {
-                Identifier id = Registries.ITEM.getId(blockItem);
+                Identifier id = Registry.ITEM.getId(blockItem);
                 if (!id.getNamespace().equals(BoundlessBlocks.MOD_ID) && ConfigManager.isBlockAllowed(id)) {
                     tooltip.add(Text.translatable("tooltip.boundlessblocks.can_be_infinite"));
                 }

@@ -3,16 +3,14 @@ package com.neuromuser.boundlessblocks.item;
 import com.neuromuser.boundlessblocks.BoundlessBlocks;
 import com.neuromuser.boundlessblocks.config.Config;
 import com.neuromuser.boundlessblocks.config.ConfigManager;
-import eu.pb4.polymer.core.api.item.PolymerItem;
+import eu.pb4.polymer.api.item.PolymerItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
@@ -20,6 +18,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,10 +38,10 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public ItemStack getPolymerItemStack(ItemStack stack, TooltipContext context, @Nullable ServerPlayerEntity player) {
+    public ItemStack getPolymerItemStack(ItemStack stack, @Nullable ServerPlayerEntity player) {
         ensureBlockNbt(stack);
         Block block = getBlock(stack);
-        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, context, player);
+        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, player);
 
         ItemStack clientStack = new ItemStack(block.asItem(), 1);
         clientStack.addEnchantment(net.minecraft.enchantment.Enchantments.UNBREAKING, 1);
@@ -52,10 +51,10 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         NbtCompound display = clientStack.getOrCreateSubNbt("display");
         NbtList lore = new NbtList();
         lore.add(NbtString.of(Text.Serializer.toJson(Text.translatable("tooltip.boundlessblocks.infinite_item.line1"))));
-        lore.add(NbtString.of(Text.Serializer.toJson(Text.literal("§7" + Registries.BLOCK.getId(block)))));
+        lore.add(NbtString.of(Text.Serializer.toJson(Text.literal("§7" + Registry.BLOCK.getId(block)))));
         display.put("Lore", lore);
 
-        String blockId = Registries.BLOCK.getId(block).toString();
+        String blockId = Registry.BLOCK.getId(block).toString();
         clientStack.getOrCreateNbt().putString(BLOCK_KEY, blockId);
         NbtCompound publicData = clientStack.getOrCreateSubNbt("PublicBukkitValues");
         publicData.putString("boundlessblocks:block_id", blockId);
@@ -82,7 +81,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         if (block == null) return ActionResult.FAIL;
 
         Item baseItem = block.asItem();
-        if (!(baseItem instanceof BlockItem blockItem)) return ActionResult.FAIL;
+        if (!(baseItem instanceof BlockItem)) return ActionResult.FAIL;
 
         ItemPlacementContext placementContext = new ItemPlacementContext(context);
 
@@ -190,7 +189,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
         Block block = getBlock(stack);
         if (block != null) {
-            String blockId = Registries.BLOCK.getId(block).toString();
+            String blockId = Registry.BLOCK.getId(block).toString();
             nbt.putString(BLOCK_KEY, blockId);
             NbtCompound publicData = stack.getOrCreateSubNbt("PublicBukkitValues");
             publicData.putString("boundlessblocks:block_id", blockId);
@@ -269,7 +268,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
 
     public static ItemStack create(Block block) {
         ItemStack stack = new ItemStack(BoundlessBlocks.INFINITE_BLOCK_ITEM, VIRTUAL_STACK_SIZE);
-        String blockId = Registries.BLOCK.getId(block).toString();
+        String blockId = Registry.BLOCK.getId(block).toString();
 
         NbtCompound nbt = stack.getOrCreateNbt();
         nbt.putString(BLOCK_KEY, blockId);
@@ -326,7 +325,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         Identifier id = Identifier.tryParse(blockId);
         if (id == null) return null;
 
-        Block block = Registries.BLOCK.get(id);
+        Block block = Registry.BLOCK.get(id);
         if (block == net.minecraft.block.Blocks.AIR) return null;
 
         return block;

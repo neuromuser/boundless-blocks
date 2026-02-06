@@ -37,10 +37,10 @@ dependencies {
         mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
         modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modApi "maven.modrinth:cloth-config:${cloth_config_version}"
-    modImplementation "maven.modrinth:modmenu:${modmenu_version}"
+    modCompileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
+    modCompileOnly "maven.modrinth:modmenu:${modmenu_version}"
     modApi("me.shedaniel.cloth:basic-math:+")
-    modImplementation "eu.pb4:polymer-core:${polymer_version}"
+    modImplementation "eu.pb4:polymer:${polymer_version}"
 }
 
 processResources {

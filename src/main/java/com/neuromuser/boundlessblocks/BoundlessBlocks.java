@@ -7,9 +7,8 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.item.Item;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.SpecialRecipeSerializer;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,9 +29,9 @@ public class BoundlessBlocks implements ModInitializer {
 	public void onInitialize() {
 		ConfigManager.load(FabricLoader.getInstance().getConfigDir().resolve("boundless-blocks.json"));
 
-		Registry.register(Registries.ITEM, new Identifier(MOD_ID, "infinite_block"), INFINITE_BLOCK_ITEM);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_crafting"), INFINITE_CRAFTING_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_unpacking"), INFINITE_UNPACKING_SERIALIZER);
+		Registry.register(Registry.ITEM, new Identifier(MOD_ID, "infinite_block"), INFINITE_BLOCK_ITEM);
+		Registry.register(Registry.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_crafting"), INFINITE_CRAFTING_SERIALIZER);
+		Registry.register(Registry.RECIPE_SERIALIZER, new Identifier(MOD_ID, "infinite_unpacking"), INFINITE_UNPACKING_SERIALIZER);
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			if (server.isDedicated()) {

@@ -3,11 +3,10 @@ package com.neuromuser.boundlessblocks.item;
 import com.neuromuser.boundlessblocks.BoundlessBlocks;
 import net.minecraft.block.Block;
 import net.minecraft.item.*;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,12 +46,11 @@ public class InfiniteItem extends BlockItem {
         int registeredCount = 0;
 
         BoundlessBlocks.LOGGER.info("Starting block scan. Total blocks in registry: {}",
-                Registries.BLOCK.stream().count());
+                Registry.BLOCK.stream().count());
 
-        for (Block block : Registries.BLOCK) {
-            Identifier id = Registries.BLOCK.getId(block);
+        for (Block block : Registry.BLOCK) {
+            Identifier id = Registry.BLOCK.getId(block);
 
-            // Skip our own mod's items
             if (id.getNamespace().equals(BoundlessBlocks.MOD_ID)) {
                 continue;
             }
@@ -123,7 +121,7 @@ public class InfiniteItem extends BlockItem {
 
     public static boolean registerInfiniteBlock(Block block) {
         try {
-            Identifier id = Registries.BLOCK.getId(block);
+            Identifier id = Registry.BLOCK.getId(block);
 
             Item blockItem = block.asItem();
             if (blockItem == Items.AIR) {
@@ -136,8 +134,8 @@ public class InfiniteItem extends BlockItem {
 
             Identifier itemId = new Identifier(BoundlessBlocks.MOD_ID, path);
 
-            if (Registries.ITEM.containsId(itemId)) {
-                Item existing = Registries.ITEM.get(itemId);
+            if (Registry.ITEM.containsId(itemId)) {
+                Item existing = Registry.ITEM.get(itemId);
                 if (existing instanceof InfiniteItem) {
                     INFINITE_ITEMS.put(block, (InfiniteItem) existing);
                 }
@@ -145,7 +143,7 @@ public class InfiniteItem extends BlockItem {
             }
 
             InfiniteItem item = new InfiniteItem(block, new Settings());
-            Registry.register(Registries.ITEM, itemId, item);
+            Registry.register(Registry.ITEM, itemId, item);
 
             INFINITE_ITEMS.put(block, item);
             BoundlessBlocks.LOGGER.debug("Registered infinite item: {}", itemId);
@@ -153,7 +151,7 @@ public class InfiniteItem extends BlockItem {
 
         } catch (Exception e) {
             BoundlessBlocks.LOGGER.error("Failed to register infinite block: {}",
-                    Registries.BLOCK.getId(block), e);
+                    Registry.BLOCK.getId(block), e);
             return false;
         }
     }

@@ -23,9 +23,7 @@ public class ModMenuIntegration implements ModMenuApi {
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
                 .setTitle(Text.translatable("title.boundlessblocks.config"))
-                .setSavingRunnable(() -> {
-                    ConfigManager.save(FabricLoader.getInstance().getConfigDir().resolve("boundless-blocks.json"));
-                });
+                .setSavingRunnable(() -> ConfigManager.save(FabricLoader.getInstance().getConfigDir().resolve("boundless-blocks.json")));
 
 
         ConfigCategory general = builder.getOrCreateCategory(Text.translatable("category.boundlessblocks.general"));

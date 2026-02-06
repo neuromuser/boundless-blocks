@@ -7,8 +7,8 @@ import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +32,7 @@ public abstract class ItemEntityMixin {
         Block pickedBlock = blockItem.getBlock();
         if (pickedBlock == null) return;
 
-        Identifier pickedId = Registries.BLOCK.getId(pickedBlock);
+        Identifier pickedId = Registry.BLOCK.getId(pickedBlock);
         if (pickedId == null) return;
 
         for (ItemStack invStack : player.getInventory().main) {
@@ -41,7 +41,7 @@ public abstract class ItemEntityMixin {
             Block storedBlock = InfiniteBlockItem.getBlock(invStack);
             if (storedBlock == null) continue;
 
-            Identifier storedId = Registries.BLOCK.getId(storedBlock);
+            Identifier storedId = Registry.BLOCK.getId(storedBlock);
             if (storedId != null && storedId.equals(pickedId)) {
                 setStack(ItemStack.EMPTY);
                 itemEntity.discard();
