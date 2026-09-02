@@ -22,7 +22,7 @@ public abstract class ItemEntityMixin {
 
     @Inject(method = "onPlayerCollision", at = @At("HEAD"), cancellable = true)
     private void onPickup(PlayerEntity player, CallbackInfo ci) {
-        if (!ConfigManager.get().removePickedBlocks || player.getWorld().isClient()) return;
+        if (!ConfigManager.get().removePickedBlocks || player.getEntityWorld().isClient()) return;
 
         ItemEntity itemEntity = (ItemEntity)(Object)this;
         ItemStack stack = getStack();
@@ -35,7 +35,7 @@ public abstract class ItemEntityMixin {
         Identifier pickedId = Registries.BLOCK.getId(pickedBlock);
         if (pickedId == null) return;
 
-        for (ItemStack invStack : player.getInventory().main) {
+        for (ItemStack invStack : player.getInventory().getMainStacks()) {
             if (invStack.isEmpty() || !(invStack.getItem() instanceof InfiniteBlockItem)) continue;
 
             Block storedBlock = InfiniteBlockItem.getBlock(invStack);

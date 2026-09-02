@@ -82,7 +82,7 @@ public class DebugCommand {
                 .executes(context -> {
                     ServerCommandSource source = context.getSource();
                     var registryManager = source.getRegistryManager();
-                    var recipeSerializers = registryManager.get(RegistryKeys.RECIPE_SERIALIZER);
+                    var recipeSerializers = registryManager.getOrThrow(RegistryKeys.RECIPE_SERIALIZER);
 
                     source.sendMessage(Text.literal("=== Registered Recipe Serializers ==="));
                     recipeSerializers.streamEntries().forEach(entry -> {

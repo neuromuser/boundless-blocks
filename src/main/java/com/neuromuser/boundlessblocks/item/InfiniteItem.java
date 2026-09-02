@@ -106,11 +106,6 @@ public class InfiniteItem extends BlockItem {
     }
 
     @Override
-    public ItemStack getRecipeRemainder(ItemStack stack) {
-        return new ItemStack(this, 1);
-    }
-
-    @Override
     public boolean hasGlint(ItemStack stack) {
         return true;
     }

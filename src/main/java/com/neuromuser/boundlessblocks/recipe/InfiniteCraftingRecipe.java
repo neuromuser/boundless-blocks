@@ -30,9 +30,9 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
 
         BoundlessBlocks.LOGGER.info("=== InfiniteCraftingRecipe.matches() START ===");
         BoundlessBlocks.LOGGER.info("Input size: {}, Config craftStacksCount: {}",
-                input.getSize(), config.craftStacksCount);
+                input.size(), config.craftStacksCount);
 
-        for (int i = 0; i < input.getSize(); i++) {
+        for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getStackInSlot(i);
             if (!stack.isEmpty()) {
                 totalNonEmpty++;
@@ -46,7 +46,7 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
 
         BoundlessBlocks.LOGGER.info("Total non-empty slots: {}", totalNonEmpty);
 
-        for (int i = 0; i < input.getSize(); i++) {
+        for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getStackInSlot(i);
 
             if (stack.isEmpty()) {
@@ -107,7 +107,7 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
     @Override
     public ItemStack craft(CraftingRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
         BoundlessBlocks.LOGGER.info("Crafting infinite block");
-        for (int i = 0; i < input.getSize(); i++) {
+        for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getStackInSlot(i);
             if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
                 ItemStack result = InfiniteBlockItem.create(blockItem.getBlock());
@@ -120,16 +120,7 @@ public class InfiniteCraftingRecipe extends SpecialCraftingRecipe {
     }
 
     @Override
-    public boolean fits(int width, int height) {
-        int required = ConfigManager.get().craftStacksCount;
-        boolean fits = width * height >= required;
-        BoundlessBlocks.LOGGER.info("Recipe fits in {}x{}: {} (requires {})",
-                width, height, fits, required);
-        return fits;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends SpecialCraftingRecipe> getSerializer() {
         return BoundlessBlocks.INFINITE_CRAFTING_SERIALIZER;
     }
 }

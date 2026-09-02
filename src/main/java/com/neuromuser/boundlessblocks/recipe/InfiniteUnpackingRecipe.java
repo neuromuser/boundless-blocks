@@ -23,12 +23,12 @@ public class InfiniteUnpackingRecipe extends SpecialCraftingRecipe {
         if (!ConfigManager.get().allowUnpacking) return false;
 
         int items = 0;
-        for (int i = 0; i < input.getSize(); i++) {
+        for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getStackInSlot(i);
             if (stack.isEmpty()) continue;
 
             items++;
-            if (world.isClient) {
+            if (world.isClient()) {
                 if (!stack.hasGlint() || !stack.contains(DataComponentTypes.CUSTOM_NAME)) {
                     return false;
                 }
@@ -45,7 +45,7 @@ public class InfiniteUnpackingRecipe extends SpecialCraftingRecipe {
 
     @Override
     public ItemStack craft(CraftingRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
-        for (int i = 0; i < input.getSize(); i++) {
+        for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getStackInSlot(i);
             if (!stack.isEmpty()) {
                 net.minecraft.block.Block block = InfiniteBlockItem.getBlock(stack);
@@ -56,12 +56,7 @@ public class InfiniteUnpackingRecipe extends SpecialCraftingRecipe {
     }
 
     @Override
-    public boolean fits(int width, int height) {
-        return width >= 1 && height >= 1;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends SpecialCraftingRecipe> getSerializer() {
         return BoundlessBlocks.INFINITE_UNPACKING_SERIALIZER;
     }
 }

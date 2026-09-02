@@ -6,13 +6,14 @@ import com.neuromuser.boundlessblocks.config.ConfigManager;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
@@ -20,7 +21,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import org.jetbrains.annotations.Nullable;
+import xyz.nucleoid.packettweaker.PacketContext;
 
 public class InfiniteBlockItem extends Item implements PolymerItem {
     private static final String BLOCK_KEY = "block";
@@ -31,17 +32,17 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public Item getPolymerItem(ItemStack stack, @Nullable ServerPlayerEntity player) {
+    public Item getPolymerItem(ItemStack stack, PacketContext context) {
         ensureBlockNbt(stack);
         Block block = getBlock(stack);
         return block != null ? block.asItem() : Items.BARRIER;
     }
 
     @Override
-    public ItemStack getPolymerItemStack(ItemStack stack, TooltipType tooltipType, RegistryWrapper.WrapperLookup lookup, @Nullable ServerPlayerEntity player) {
+    public ItemStack getPolymerItemStack(ItemStack stack, TooltipType tooltipType, PacketContext context) {
         ensureBlockNbt(stack);
         Block block = getBlock(stack);
-        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, tooltipType, lookup, player);
+        if (block == null) return PolymerItem.super.getPolymerItemStack(stack, tooltipType, context);
 
         ItemStack clientStack = new ItemStack(block.asItem(), 1);
 
@@ -108,15 +109,15 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
             return ActionResult.FAIL;
         }
 
-        if (player != null && !world.canPlayerModifyAt(player, blockPos)) {
+        if (player != null && player.isBlockBreakingRestricted(world, blockPos, net.minecraft.world.GameMode.DEFAULT)) {
             return ActionResult.FAIL;
         }
 
-        if (!world.canSetBlock(blockPos)) {
+        if (world.isSavingDisabled()) {
             return ActionResult.FAIL;
         }
 
-        if (!world.isClient && !world.getWorldBorder().contains(blockPos)) {
+        if (!world.isClient() && !world.getWorldBorder().contains(blockPos)) {
             return ActionResult.FAIL;
         }
 
@@ -157,16 +158,16 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
                 soundGroup.getPitch() * 0.8F
         );
 
-        if (!world.isClient) {
+        if (!world.isClient()) {
             ensureVirtualStack(stack);
         }
 
-        return ActionResult.success(world.isClient);
+        return ActionResult.SUCCESS;
     }
 
     @Override
-    public void onCraftByPlayer(ItemStack stack, World world, PlayerEntity player) {
-        super.onCraftByPlayer(stack, world, player);
+    public void onCraftByPlayer(ItemStack stack, PlayerEntity player) {
+        super.onCraftByPlayer(stack, player);
         ensureBlockNbt(stack);
         ensureVirtualStack(stack);
     }
@@ -184,9 +185,9 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
                 net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();
 
         if (nbt.contains(BLOCK_KEY)) {
-            String blockId = nbt.getString(BLOCK_KEY);
+            String blockId = nbt.getString(BLOCK_KEY, "");
             if (blockId != null && !blockId.isEmpty()) {
-                NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
+                NbtCompound publicData = nbt.getCompoundOrEmpty("PublicBukkitValues");
                 if (!publicData.contains("boundlessblocks:block_id")) {
                     publicData.putString("boundlessblocks:block_id", blockId);
                     nbt.put("PublicBukkitValues", publicData);
@@ -201,10 +202,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         if (block != null) {
             String blockId = Registries.BLOCK.getId(block).toString();
             nbt.putString(BLOCK_KEY, blockId);
-            NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
-            if (publicData.isEmpty()) {
-                publicData = new NbtCompound();
-            }
+            NbtCompound publicData = nbt.getCompoundOrEmpty("PublicBukkitValues");
             publicData.putString("boundlessblocks:block_id", blockId);
             nbt.put("PublicBukkitValues", publicData);
             stack.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
@@ -213,26 +211,26 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, World world, net.minecraft.entity.Entity entity, int slot, boolean selected) {
-        super.inventoryTick(stack, world, entity, slot, selected);
-        if (!world.isClient && entity instanceof PlayerEntity) {
+    public void inventoryTick(ItemStack stack, ServerWorld world, Entity entity, EquipmentSlot slot) {
+        super.inventoryTick(stack, world, entity, slot);
+        if (entity instanceof PlayerEntity) {
             ensureBlockNbt(stack);
             ensureVirtualStack(stack);
         }
     }
 
     @Override
-    public net.minecraft.util.TypedActionResult<ItemStack> use(World world, PlayerEntity player, net.minecraft.util.Hand hand) {
+    public ActionResult use(World world, PlayerEntity player, net.minecraft.util.Hand hand) {
         Config config = ConfigManager.get();
         ItemStack stack = player.getStackInHand(hand);
         ensureBlockNbt(stack);
 
-        if (!config.allowUnpacking || !player.isSneaking() || world.isClient) {
-            return net.minecraft.util.TypedActionResult.pass(stack);
+        if (!config.allowUnpacking || !player.isSneaking() || world.isClient()) {
+            return ActionResult.PASS;
         }
 
         Block block = getBlock(stack);
-        if (block == null) return net.minecraft.util.TypedActionResult.fail(stack);
+        if (block == null) return ActionResult.FAIL;
 
         Item blockItem = block.asItem();
         int remaining = 9;
@@ -254,15 +252,7 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
             if (remaining <= 0) break;
         }
 
-        return remaining < 9 ? net.minecraft.util.TypedActionResult.success(stack) : net.minecraft.util.TypedActionResult.pass(stack);
-    }
-
-    @Override
-    public ItemStack getRecipeRemainder(ItemStack stack) {
-        ItemStack remainder = stack.copy();
-        ensureBlockNbt(remainder);
-        ensureVirtualStack(remainder);
-        return remainder;
+        return remaining < 9 ? ActionResult.SUCCESS : ActionResult.PASS;
     }
 
     @Override
@@ -303,33 +293,33 @@ public class InfiniteBlockItem extends Item implements PolymerItem {
         String blockId = null;
 
         if (nbt.contains(BLOCK_KEY)) {
-            blockId = nbt.getString(BLOCK_KEY);
+            blockId = nbt.getString(BLOCK_KEY, "");
         }
 
         if (blockId == null || blockId.isEmpty()) {
             if (nbt.contains("StoredBlockId")) {
-                blockId = nbt.getString("StoredBlockId");
+                blockId = nbt.getString("StoredBlockId", "");
                 if (blockId != null && !blockId.isEmpty()) {
                     nbt.putString(BLOCK_KEY, blockId);
                 }
             } else if (nbt.contains("PublicBukkitValues")) {
-                NbtCompound publicData = nbt.getCompound("PublicBukkitValues");
+                NbtCompound publicData = nbt.getCompoundOrEmpty("PublicBukkitValues");
                 if (publicData.contains("boundlessblocks:block_id")) {
-                    blockId = publicData.getString("boundlessblocks:block_id");
+                    blockId = publicData.getString("boundlessblocks:block_id", "");
                     if (blockId != null && !blockId.isEmpty()) {
                         nbt.putString(BLOCK_KEY, blockId);
                     }
                 }
             } else if (nbt.contains("display")) {
-                NbtCompound display = nbt.getCompound("display");
+                NbtCompound display = nbt.getCompoundOrEmpty("display");
                 if (display.contains("StoredBlock")) {
-                    blockId = display.getString("StoredBlock");
+                    blockId = display.getString("StoredBlock", "");
                     if (blockId != null && !blockId.isEmpty()) {
                         nbt.putString(BLOCK_KEY, blockId);
                     }
                 }
             } else if (nbt.contains("BlockReference")) {
-                blockId = nbt.getString("BlockReference");
+                blockId = nbt.getString("BlockReference", "");
                 if (blockId != null && !blockId.isEmpty()) {
                     nbt.putString(BLOCK_KEY, blockId);
                 }

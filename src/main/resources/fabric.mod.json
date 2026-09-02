@@ -8,7 +8,7 @@
     "Neuromuser"
   ],
   "contact": {
-    "sources": "https://github.com/neuromuser/boundless-blocks"
+    "sources": "https://github.com/putzwirk/boundless-blocks"
   },
   "license": "MIT",
   "icon": "assets/boundless-blocks/icon.png",
@@ -33,8 +33,8 @@
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
-    "java": ">=17",
+    "minecraft": "~1.21.10",
+    "java": ">=21",
     "fabric-api": "*"
   }
 }

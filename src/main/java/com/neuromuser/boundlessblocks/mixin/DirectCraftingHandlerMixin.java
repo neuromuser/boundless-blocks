@@ -27,20 +27,20 @@ public abstract class DirectCraftingHandlerMixin extends ScreenHandler {
     }
 
     @Inject(
-            method = "updateResult(Lnet/minecraft/screen/ScreenHandler;Lnet/minecraft/world/World;Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/inventory/RecipeInputInventory;Lnet/minecraft/inventory/CraftingResultInventory;Lnet/minecraft/recipe/RecipeEntry;)V",
+            method = "updateResult(Lnet/minecraft/screen/ScreenHandler;Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/inventory/RecipeInputInventory;Lnet/minecraft/inventory/CraftingResultInventory;Lnet/minecraft/recipe/RecipeEntry;)V",
             at = @At("HEAD"),
             cancellable = true
     )
     private static void boundless$handleInfiniteCraftingDirectly(
             ScreenHandler handler,
-            World world,
+            net.minecraft.server.world.ServerWorld world,
             net.minecraft.entity.player.PlayerEntity player,
             RecipeInputInventory craftingInventory,
             CraftingResultInventory resultInventory,
             @Nullable RecipeEntry<CraftingRecipe> recipe,
             CallbackInfo ci
     ) {
-        if (world.isClient) {
+        if (world.isClient()) {
             return;
         }
 
@@ -104,19 +104,8 @@ public abstract class DirectCraftingHandlerMixin extends ScreenHandler {
             BoundlessBlocks.LOGGER.info("UNPACKING: Infinite block -> 9 regular blocks");
 
             ItemStack unpackedStack = new ItemStack(targetBlock.asItem(), 9);
-            resultInventory.setStack(0, unpackedStack);
-            handler.setPreviousTrackedSlot(0, unpackedStack);
-
-            if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
-                serverPlayer.networkHandler.sendPacket(
-                        new net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket(
-                                handler.syncId,
-                                handler.nextRevision(),
-                                0,
-                                unpackedStack
-                        )
-                );
-            }
+            handler.setStackInSlot(0, 0, unpackedStack);
+            handler.sendContentUpdates();
 
             ci.cancel();
             return;
@@ -136,19 +125,8 @@ public abstract class DirectCraftingHandlerMixin extends ScreenHandler {
             BoundlessBlocks.LOGGER.info("PACKING: {} stacks -> Infinite block", requiredStacks);
 
             ItemStack infiniteBlock = InfiniteBlockItem.create(targetBlock);
-            resultInventory.setStack(0, infiniteBlock);
-            handler.setPreviousTrackedSlot(0, infiniteBlock);
-
-            if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
-                serverPlayer.networkHandler.sendPacket(
-                        new net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket(
-                                handler.syncId,
-                                handler.nextRevision(),
-                                0,
-                                infiniteBlock
-                        )
-                );
-            }
+            handler.setStackInSlot(0, 0, infiniteBlock);
+            handler.sendContentUpdates();
 
             ci.cancel();
             return;

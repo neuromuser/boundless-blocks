@@ -38,13 +38,13 @@ public class MinecraftClientMixin {
 
             if (storedBlock != null && storedBlock == targetBlock) {
                 if (i < 9) {
-                    inventory.selectedSlot = i;
+                    inventory.setSelectedSlot(i);
                     ci.cancel();
                     return;
                 }
 
-                ItemStack currentStack = inventory.getStack(inventory.selectedSlot);
-                inventory.setStack(inventory.selectedSlot, stack.copy());
+                ItemStack currentStack = inventory.getStack(inventory.getSelectedSlot());
+                inventory.setStack(inventory.getSelectedSlot(), stack.copy());
                 inventory.setStack(i, currentStack);
                 ci.cancel();
                 return;

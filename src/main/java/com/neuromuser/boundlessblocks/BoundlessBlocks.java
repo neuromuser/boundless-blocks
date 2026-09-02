@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.item.Item;
 import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.SpecialRecipeSerializer;
+import net.minecraft.recipe.SpecialCraftingRecipe;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
@@ -28,9 +28,9 @@ public class BoundlessBlocks implements ModInitializer {
 
 	public static final InfiniteBlockItem INFINITE_BLOCK_ITEM = new InfiniteBlockItem(new Item.Settings());
 	public static final RecipeSerializer<InfiniteCraftingRecipe> INFINITE_CRAFTING_SERIALIZER =
-			new SpecialRecipeSerializer<>(InfiniteCraftingRecipe::new);
+			new SpecialCraftingRecipe.SpecialRecipeSerializer<>(InfiniteCraftingRecipe::new);
 	public static final RecipeSerializer<InfiniteUnpackingRecipe> INFINITE_UNPACKING_SERIALIZER =
-			new SpecialRecipeSerializer<>(InfiniteUnpackingRecipe::new);
+			new SpecialCraftingRecipe.SpecialRecipeSerializer<>(InfiniteUnpackingRecipe::new);
 
 	@Override
 	public void onInitialize() {
